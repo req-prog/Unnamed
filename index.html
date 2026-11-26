@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Шутник и Оценивальщик</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--empty:#d9d2e6;--bg1:#ffe29f;--bg2:#ffa99f;--card:#ffffffee;--text:#2a2230;--muted:#7d7388;--accent:#ff7a18;--accent2:#7b61ff;--chip:#f3edf7;--ok:#2fb344}
+@media (prefers-color-scheme:dark){:root{--empty:#4a4263;--bg1:#2b1f4a;--bg2:#12101f;--card:#241f35ee;--text:#f4effa;--muted:#a79bb8;--chip:#352e4d}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:16px;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2));background-attachment:fixed;overflow-x:hidden}
+.card{width:100%;max-width:440px;background:var(--card);backdrop-filter:blur(14px);border-radius:28px;
+  padding:28px 22px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.22);animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+h1{margin:0 0 6px;font-size:clamp(24px,7vw,30px);line-height:1.15}
+.sub{color:var(--muted);margin:0 0 20px;font-size:15px}
+.logo{font-size:56px;margin-bottom:6px}
+.hidden{display:none!important}
+input[type=text]{width:100%;padding:14px;border-radius:16px;border:2px solid transparent;background:var(--chip);
+  color:inherit;font-size:20px;text-align:center;letter-spacing:2px;outline:none;transition:.2s}
+input[type=text]:focus{border-color:var(--accent)}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.role{border:0;border-radius:20px;padding:18px 8px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .15s,box-shadow .15s}
+.role span{font-size:38px}
+.role:active{transform:scale(.95)}
+.role.j{background:linear-gradient(135deg,#ff9a3c,#ff5e62);box-shadow:0 8px 20px #ff5e6255}
+.role.r{background:linear-gradient(135deg,#8a6dff,#5b8def);box-shadow:0 8px 20px #7b61ff55}
+.err{color:#e03131;font-size:14px;min-height:20px;margin-top:10px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:13px;color:var(--muted)}
+.pill{background:var(--chip);padding:6px 12px;border-radius:99px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#bbb}.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.back{background:none;border:0;color:var(--muted);font-size:14px;cursor:pointer;padding:6px}
+.stars{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;width:100%;overflow:hidden;gap:clamp(4px,2vw,10px);margin:14px 0;font-size:clamp(40px,13vw,60px);line-height:0}
+.star{display:block;width:1em;height:1em;flex:none;transition:transform .15s;user-select:none;touch-action:manipulation}
+.star svg{display:block;width:100%;height:100%;overflow:hidden;pointer-events:none}
+.stars.pop .star{animation:pop .5s both}
+.stars.pop .star:nth-child(2){animation-delay:.07s}.stars.pop .star:nth-child(3){animation-delay:.14s}
+.stars.pop .star:nth-child(4){animation-delay:.21s}.stars.pop .star:nth-child(5){animation-delay:.28s}
+@keyframes pop{0%{transform:scale(.4) rotate(-20deg)}60%{transform:scale(1.3) rotate(8deg)}100%{transform:none}}
+.rate .star{cursor:pointer}.rate .star:active{transform:scale(1.15)}
+.zero{margin-top:6px;padding:10px 18px;border:2px solid var(--chip);background:var(--chip);color:var(--text);border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s}
+.zero.on{border-color:#e03131;color:#e03131}
+.big{font-size:clamp(46px,14vw,64px);font-weight:800;line-height:1}
+.big small{font-size:.4em;color:var(--muted);font-weight:600}
+.react{font-size:20px;font-weight:700;margin:10px 0 4px;min-height:28px}
+.stats{display:flex;gap:10px;margin-top:18px}
+.stat{flex:1;background:var(--chip);border-radius:16px;padding:10px 6px}
+.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--muted)}
+.hist{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px;min-height:30px}
+.chip{background:var(--chip);border-radius:99px;padding:5px 12px;font-size:14px;font-weight:600}
+.send{width:100%;margin-top:14px;padding:16px;border:0;border-radius:18px;color:#fff;font-size:18px;font-weight:700;cursor:pointer;
+  background:linear-gradient(135deg,#8a6dff,#5b8def);box-shadow:0 8px 20px #7b61ff55;transition:.15s}
+.send:active{transform:scale(.97)}.send:disabled{opacity:.55}
+.toast{min-height:22px;margin-top:12px;font-size:15px;font-weight:600;color:var(--ok)}
+.toast.bad{color:#e03131}
+.wait{animation:pulse 1.6s infinite}@keyframes pulse{50%{opacity:.45}}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Старт -->
+  <div id="s-start">
+    <div class="logo">🎭</div>
+    <h1>Шутник и Оценивальщик</h1>
+    <p class="sub">Придумайте код комнаты и выберите роль</p>
+    <input type="text" id="room" placeholder="КОД КОМНАТЫ" maxlength="20" autocomplete="off">
+    <div class="roles">
+      <button class="role j" onclick="enter('joker')"><span>😂</span>Я шутник</button>
+      <button class="role r" onclick="enter('rater')"><span>🧐</span>Я оценщик</button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <!-- Шутник -->
+  <div id="s-joker" class="hidden">
+    <div class="top"><button class="back" onclick="leave()">← Выйти</button>
+      <div class="pill"><i class="dot" id="j-dot"></i><span id="j-room"></span></div></div>
+    <h1>😂 Шутник</h1>
+    <p class="sub wait" id="j-status">Шути! Ждём оценку…</p>
+    <div class="stars" id="j-stars"></div>
+    <div class="big" id="j-num">–<small> / 5</small></div>
+    <div class="react" id="j-react"></div>
+    <div class="stats">
+      <div class="stat"><b id="j-avg">–</b><span>среднее</span></div>
+      <div class="stat"><b id="j-cnt">0</b><span>оценок</span></div>
+    </div>
+    <div class="hist" id="j-hist"></div>
+  </div>
+
+  <!-- Оценивальщик -->
+  <div id="s-rater" class="hidden">
+    <div class="top"><button class="back" onclick="leave()">← Выйти</button>
+      <div class="pill"><i class="dot on"></i><span id="r-room"></span></div></div>
+    <h1>🧐 Оценивальщик</h1>
+    <p class="sub">Тапай по звёздам: левая половинка — .5, или жми «0»</p>
+    <div class="stars rate" id="r-stars"></div>
+    <div class="big" id="r-num">3<small> / 5</small></div>
+    <div class="react" id="r-react"></div>
+    <button class="zero" id="zero" onclick="setMy(0)">Поставить 0</button>
+    <button class="send" id="send" onclick="sendRating()">Поставить оценку</button>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://umfmcinbddiuoweoiyyn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_QxNWmZIdmXDZbUCgppFUpQ_0nykoUyo";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+let room = "", channel = null, myScore = 3, scores = [];
+
+const store = {
+  get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }
+};
+$("room").value = store.get("jr_room") || "";
+
+function show(id){
+  ["s-start","s-joker","s-rater"].forEach(s => $(s).classList.add("hidden"));
+  $(id).classList.remove("hidden");
+}
+
+/* Звёзды: SVG, серая основа + золотая часть, обрезанная по ширине (0 / 50 / 100%) */
+const STAR = "12,2.2 15.1,8.8 22.3,9.7 17,14.7 18.4,21.9 12,18.4 5.6,21.9 7,14.7 1.7,9.7 8.9,8.8";
+let gid = 0;
+function starsHTML(v){
+  let h = "";
+  for(let i = 1; i <= 5; i++){
+    const w = v >= i ? 24 : v >= i - 0.5 ? 12 : 0, id = "c" + (++gid);
+    h += `<span class="star" data-i="${i}"><svg viewBox="0 0 24 24" aria-hidden="true">
+<polygon points="${STAR}" style="fill:var(--empty);stroke:var(--empty)" stroke-width="1.2" stroke-linejoin="round"/>
+${w ? `<clipPath id="${id}"><rect x="0" y="0" width="${w}" height="24"/></clipPath>
+<polygon points="${STAR}" fill="#ffb300" stroke="#ffb300" stroke-width="1.2" stroke-linejoin="round" clip-path="url(#${id})"/>` : ""}</svg></span>`;
+  }
+  return h;
+}
+function reaction(s){
+  if(s === 0)  return "💀 Ноль… Ужас!";
+  if(s <= 1)   return "😭 Ой-ой…";
+  if(s <= 2)   return "😬 Слабовато";
+  if(s <= 3)   return "😐 Нормально";
+  if(s <= 4)   return "😄 Смешно!";
+  if(s <= 4.5) return "🤣 Отлично!";
+  return "🤩 Легенда юмора!";
+}
+const fmt = n => Number(n).toString();
+
+function enter(role){
+  room = $("room").value.trim().toUpperCase();
+  if(!room){ $("err").textContent = "Введи код комнаты"; $("room").focus(); return; }
+  store.set("jr_room", room);
+  role === "joker" ? startJoker() : startRater();
+}
+function leave(){
+  if(channel){ db.removeChannel(channel); channel = null; }
+  show("s-start");
+}
+
+/* ---------- Шутник ---------- */
+async function startJoker(){
+  show("s-joker");
+  $("j-room").textContent = "Комната " + room;
+  $("j-stars").innerHTML = starsHTML(0);
+  scores = [];
+  renderJoker(false);
+
+  const {data} = await db.from("joke_ratings").select("score")
+    .eq("room", room).order("created_at", {ascending:false}).limit(200);
+  if(data) scores = data.map(d => Number(d.score));
+  renderJoker(false);
+
+  channel = db.channel("room-" + room + "-" + Date.now())
+    .on("postgres_changes",
+        {event:"INSERT", schema:"public", table:"joke_ratings", filter:`room=eq.${room}`},
+        p => { scores.unshift(Number(p.new.score)); renderJoker(true); })
+    .subscribe(st => $("j-dot").classList.toggle("on", st === "SUBSCRIBED"));
+}
+function renderJoker(animate){
+  const last = scores[0];
+  const box = $("j-stars");
+  box.innerHTML = starsHTML(last ?? 0);
+  if(animate){ box.classList.remove("pop"); void box.offsetWidth; box.classList.add("pop"); }
+  $("j-num").innerHTML = (last ?? "–") + "<small> / 5</small>";
+  $("j-react").textContent = last !== undefined ? reaction(last) : "";
+  const st = $("j-status");
+  st.textContent = last !== undefined ? "Тебя оценили!" : "Шути! Ждём оценку…";
+  st.classList.toggle("wait", last === undefined);
+  $("j-cnt").textContent = scores.length;
+  $("j-avg").textContent = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1) : "–";
+  $("j-hist").innerHTML = scores.slice(1,7).map(s => `<span class="chip">${fmt(s)}</span>`).join("");
+  if(animate && navigator.vibrate) try{ navigator.vibrate(120) }catch(e){}
+}
+
+/* ---------- Оценивальщик ---------- */
+function startRater(){
+  show("s-rater");
+  $("r-room").textContent = "Комната " + room;
+  $("toast").textContent = "";
+  setMy(3);
+}
+function setMy(v){
+  myScore = v;
+  $("r-stars").innerHTML = starsHTML(v);
+  $("r-num").innerHTML = fmt(v) + "<small> / 5</small>";
+  $("r-react").textContent = reaction(v);
+  $("zero").classList.toggle("on", v === 0);
+}
+$("r-stars").addEventListener("pointerdown", e => {
+  const s = e.target.closest(".star"); if(!s) return;
+  const r = s.getBoundingClientRect();
+  const half = (e.clientX - r.left) < r.width / 2;
+  setMy(Number(s.dataset.i) - (half ? 0.5 : 0));
+});
+async function sendRating(){
+  const b = $("send"), t = $("toast");
+  b.disabled = true; t.className = "toast"; t.textContent = "Отправляю…";
+  const {error} = await db.from("joke_ratings").insert({room, score: myScore});
+  if(error){ t.className = "toast bad"; t.textContent = "Ошибка: " + error.message; }
+  else { t.textContent = "Оценка " + fmt(myScore) + " отправлена ✅"; }
+  setTimeout(() => b.disabled = false, 700);
+}
+</script>
+</body>
+</html>
